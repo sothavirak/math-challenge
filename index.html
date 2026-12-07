@@ -108,6 +108,13 @@ tr.me td{background:var(--sun2)}
 .facts{padding-left:22px;margin:8px 0 16px}.facts li{margin:6px 0}
 .worked{border:3px dashed var(--line);border-radius:16px;padding:14px 16px;margin:16px 0}.worked ol{margin:8px 0;padding-left:22px}.worked li{margin:6px 0}
 .tipbox{background:var(--sun2);border-radius:14px;padding:12px 16px;margin-bottom:6px}
+.fy h2{margin-bottom:4px}.fy .sub{color:var(--mute);margin:0 0 12px}
+.fyrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:2px solid var(--line)}
+.fyrow .t{font-weight:800}.fyrow small{display:block;color:var(--mute);font-weight:600}
+.fyrow .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.fyrow button{min-height:40px;padding:8px 12px;font-size:15px}
+.tag{display:inline-block;border-radius:20px;padding:1px 9px;font-size:13px;font-weight:800;margin-left:6px;vertical-align:1px}.tag.w{background:var(--bad2)}.tag.n{background:var(--blue2)}.tag.s{background:var(--good2)}
+.hint{background:var(--sun2);border-radius:14px;padding:10px 14px;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-weight:700}
+.recs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.recs button{background:var(--sun2);border:2px solid var(--sun)}
 .crumb{color:var(--mute);font-weight:800;font-size:15px;display:block;margin-bottom:6px}
 .hide{display:none!important}
 @keyframes hop{0%{transform:translateY(0)}40%{transform:translateY(-26px)}100%{transform:translateY(0)}}
@@ -162,6 +169,8 @@ tr.me td{background:var(--sun2)}
       </form>
       <div class="err" id="regErr"></div>
     </div>
+
+    <div class="card fy hide" id="forYou"></div>
 
     <div class="card">
       <div class="step"><b>2</b><h2>Choose your level</h2></div>
@@ -224,6 +233,7 @@ tr.me td{background:var(--sun2)}
       <p style="color:var(--mute);margin:6px 0 14px">Pick a topic to read a short lesson with a worked example, then try a 5-question practice quiz. Practice quizzes have no minus points. Score 4 or 5 to master a topic.</p>
       <div class="tabs" id="lLevels"></div>
       <p id="lCount" style="font-weight:800;margin:0 0 12px"></p>
+      <div id="lRecs"></div>
       <div class="lgrid" id="lGrid"></div>
     </div>
   </section>
@@ -260,7 +270,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const LEVELS = [['Primary 3–4', 'Ages 8–10 · like Ecolier'], ['Primary 5–6', 'Ages 10–12 · like Benjamin'], ['Form 1–3', 'Ages 12–15 · like Cadet'], ['Primary 1–2', 'Ages 6–8 · like Pre-Ecolier']];
 const ORDER = [3, 0, 1, 2];
 const COLORS = ['#2952e3', '#e8435c', '#f08a00', '#13996b', '#8a3ffc', '#00a3c4', '#d6409f', '#5b6475'];
-const TOPICS = MathGen.TOPICS, TNAME = Object.fromEntries(TOPICS); TNAME.mixed = 'Mixed (all topics)';
+const TOPICS = MathGen.TOPICS, TNAME = Object.fromEntries(TOPICS); TNAME.mixed = 'Mixed (all topics)'; TNAME.smart = 'Personal mix';
 const ICON = {
   num: '<text x="15" y="21" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor">+</text>', logic: '<path d="M9 12a6 6 0 1 1 9 5v3h-6v-3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 25h6" stroke="currentColor" stroke-width="2.5"/>',
   geo: '<path d="M5 24 15 6l10 18z" fill="none" stroke="currentColor" stroke-width="2.5"/>', pat: '<circle cx="7" cy="15" r="3" fill="currentColor"/><circle cx="15" cy="15" r="3" fill="currentColor"/><circle cx="23" cy="15" r="3" fill="none" stroke="currentColor" stroke-width="2"/>',
@@ -272,18 +282,18 @@ const ICON = {
 const ls = { get(k, d) { try { const v = localStorage.getItem('hopmaths.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('hopmaths.' + k, JSON.stringify(v)); } catch (e) {} } };
 
 /* ---------- state + storage ---------- */
-const S = { players: [], rounds: [], learn: {}, lv: null, lesson: null, quiz: null, me: ls.get('me', null), level: ls.get('level', 0), topic: ls.get('topic', 'mixed'), color: COLORS[0], view: 'setup', bLevel: null, game: null };
+const S = { players: [], rounds: [], learn: {}, qstat: {}, lv: null, lesson: null, quiz: null, me: ls.get('me', null), level: ls.get('level', 0), topic: ls.get('topic', 'mixed'), color: COLORS[0], view: 'setup', bLevel: null, game: null };
 let db = null, mode = 'loading';
 function note(t) { const n = $('storeNote'); n.textContent = t || ''; n.classList.toggle('hide', !t); }
-function localLoad() { S.players = ls.get('players', []); S.rounds = ls.get('rounds', []); S.learn = ls.get('learn', {}); }
+function localLoad() { S.players = ls.get('players', []); S.rounds = ls.get('rounds', []); S.learn = ls.get('learn', {}); S.qstat = ls.get('qstat', {}); }
 function useLocal(msg) { mode = 'local'; localLoad(); note(msg); render(); }
 const store = {
   async addPlayer(p) { if (mode === 'db') await db.collection('players').doc(p.id).set(p); else { S.players.push(p); ls.set('players', S.players); render(); } },
-  async saveLearn(pid, best) { S.learn[pid] = best; if (mode === 'db') await db.collection('learn').doc(pid).set({ pid, best }); else { ls.set('learn', S.learn); } render(); },
+  async saveLearn(pid, best, stat) { S.learn[pid] = best; S.qstat[pid] = stat; if (mode === 'db') await db.collection('learn').doc(pid).set({ pid, best, stat }); else { ls.set('learn', S.learn); ls.set('qstat', S.qstat); } render(); },
   async addRound(r) { if (mode === 'db') await db.collection('rounds').doc(r.id).set(r); else { S.rounds.push(r); ls.set('rounds', S.rounds); render(); } },
   async removePlayer(id) {
     if (mode === 'db') { for (const r of S.rounds.filter(r => r.pid === id)) await db.collection('rounds').doc(r.id).delete(); await db.collection('learn').doc(id).delete(); await db.collection('players').doc(id).delete(); }
-    else { S.players = S.players.filter(p => p.id !== id); S.rounds = S.rounds.filter(r => r.pid !== id); delete S.learn[id]; ls.set('learn', S.learn); ls.set('players', S.players); ls.set('rounds', S.rounds); render(); }
+    else { S.players = S.players.filter(p => p.id !== id); S.rounds = S.rounds.filter(r => r.pid !== id); delete S.learn[id]; delete S.qstat[id]; ls.set('learn', S.learn); ls.set('qstat', S.qstat); ls.set('players', S.players); ls.set('rounds', S.rounds); render(); }
   }
 };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -305,6 +315,7 @@ function render() {
   if (S.view === 'learn') renderLearn();
 }
 function renderSetup() {
+  renderForYou();
   $('players').innerHTML = S.players.slice().sort((a, b) => a.name.localeCompare(b.name)).map(p => `<button class="pl" data-pid="${esc(p.id)}" aria-pressed="${p.id === S.me}">${av(p)}${esc(p.name)}</button>`).join('') +
     `<button class="add" id="addBtn">+ New player</button>` + (mode === 'loading' ? '<span style="color:var(--mute);align-self:center">Loading players…</span>' : '');
   if (!S.players.length && mode !== 'loading') $('reg').classList.remove('hide');
@@ -314,11 +325,11 @@ function renderSetup() {
 }
 
 /* ---------- play ---------- */
-function startGame() {
+function startGame(personal) {
   if (!meP()) { $('startErr').textContent = 'Pick or add a player first.'; return; }
   $('startErr').textContent = '';
-  const qs = MathGen.round(S.level, S.topic);
-  S.game = { qs, i: 0, score: 0, res: [], t0: Date.now(), answered: false, level: S.level, topic: S.topic };
+  const topic = personal ? 'smart' : S.topic, qs = personal ? MathGen.roundPlan(S.level, personalPlan(S.me, S.level)) : MathGen.round(S.level, S.topic);
+  S.game = { qs, i: 0, score: 0, res: [], t0: Date.now(), answered: false, level: S.level, topic };
   go('play'); showQ();
   clearInterval(S.tick); S.tick = setInterval(() => { if (S.game) $('hT').textContent = '⏱ ' + fmtSecs((Date.now() - S.game.t0) / 1000); }, 1000);
 }
@@ -382,7 +393,7 @@ function bestBy(rounds, keep) {
 function renderBoard() {
   if (S.bLevel == null) S.bLevel = S.level;
   $('bLevels').innerHTML = ORDER.map(i => [LEVELS[i], i]).map(([l, i]) => `<button data-bl="${i}" aria-pressed="${i === S.bLevel}">${l[0]}</button>`).join('');
-  if (!$('bTopic').options.length) $('bTopic').innerHTML = `<option value="all">All topics</option><option value="mixed">Mixed rounds only</option>` + TOPICS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  if (!$('bTopic').options.length) $('bTopic').innerHTML = `<option value="all">All topics</option><option value="mixed">Mixed rounds only</option><option value="smart">Personal mix rounds</option>` + TOPICS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
   const md = $('bMode').value, tp = $('bTopic').value, weekAgo = Date.now() - 7 * 864e5;
   const rs = S.rounds.filter(r => r.level === S.bLevel && (tp === 'all' || r.topic === tp) && S.players.some(p => p.id === r.pid));
   const agg = {}; for (const r of rs) { const a = agg[r.pid] = agg[r.pid] || { pid: r.pid, total: 0, n: 0, right: 0, q: 0, best: null, wbest: null }; a.total += r.score; a.n++; a.right += r.right; a.q += r.right + r.wrong + r.skip; if (!a.best || r.score > a.best.score) a.best = r; if (r.at >= weekAgo && (!a.wbest || r.score > a.wbest.score)) a.wbest = r; }
@@ -407,6 +418,50 @@ function renderMe() {
   $('mList').innerHTML = S.players.length ? S.players.map(p => { const n = S.rounds.filter(r => r.pid === p.id).length; return `<div class="row" style="justify-content:space-between;border-top:2px solid var(--line);padding-top:8px"><span class="row">${av(p)}<b>${esc(p.name)}</b><span style="color:var(--mute)">${n} round${n === 1 ? '' : 's'}</span></span><button class="ghost" data-del="${esc(p.id)}">${S.confirmDel === p.id ? 'Tap again to remove' : 'Remove'}</button></div>`; }).join('') : '<p class="empty">No players yet.</p>';
 }
 
+/* ---------- personalisation ---------- */
+const LADDER = [3, 0, 1, 2];
+function ranked(pid, lv) {
+  const P = {}; for (const [k] of TOPICS) P[k] = { r: 0, cnt: 0 };
+  for (const r of S.rounds) if (r.pid === pid && r.level === lv) for (const [k, v] of Object.entries(r.by || {})) if (P[k] && Array.isArray(v)) { P[k].r += +v[0] || 0; P[k].cnt += +v[1] || 0; }
+  const st = S.qstat[pid] || {}, bm = S.learn[pid] || {};
+  return TOPICS.map(([k, n]) => { const q = st[k + '-' + lv]; if (Array.isArray(q)) { P[k].r += q[0]; P[k].cnt += q[1]; }
+    const acc = P[k].cnt ? P[k].r / P[k].cnt : null, best = bm[k + '-' + lv];
+    const need = P[k].cnt >= 3 ? acc : best != null ? best / 5 : 0.55;
+    return { k, n, acc, cnt: P[k].cnt, best, need, kind: P[k].cnt < 3 ? 'new' : acc < 0.6 ? 'weak' : acc >= 0.8 ? 'strong' : 'ok' }; }).sort((a, b) => a.need - b.need);
+}
+function personalPlan(pid, lv) {
+  const list = ranked(pid, lv), picks = [], cnt = {};
+  while (picks.length < 12) { const pool = list.filter(x => (cnt[x.k] || 0) < 3), tot = pool.reduce((a, x) => a + 1.6 - x.need, 0); let r = Math.random() * tot;
+    for (const x of pool) { r -= 1.6 - x.need; if (r <= 0) { picks.push(x); cnt[x.k] = (cnt[x.k] || 0) + 1; break; } } if (r > 0) { const x = pool[pool.length - 1]; picks.push(x); cnt[x.k] = (cnt[x.k] || 0) + 1; } }
+  picks.sort((a, b) => a.need - b.need + (Math.random() - .5) * .05);
+  return picks.map((x, i) => ({ topic: x.k, tier: Math.floor(i / 4) })).sort((a, b) => a.tier - b.tier);
+}
+function quizMode(tp, lv) {
+  const me = meP(), x = me && ranked(me.id, lv).find(y => y.k === tp);
+  if (x && x.cnt >= 3 && x.acc >= 0.8) return { name: 'Challenge', why: ` because ${esc(me.name)} gets ${Math.round(x.acc * 100)}% of these right: more tricky questions.`, tiers: [1, 1, 2, 2, 2] };
+  if (x && x.cnt >= 3 && x.acc < 0.5) return { name: 'Warm-up', why: ` because this topic needs practice (${Math.round(x.acc * 100)}% so far): gentler questions to build confidence.`, tiers: [0, 0, 0, 1, 1] };
+  return { name: 'Standard', why: ': from easy to tricky.', tiers: [0, 0, 1, 1, 2] };
+}
+function levelHint(pid, lv) {
+  const rs = S.rounds.filter(r => r.pid === pid && r.level === lv && r.max).sort((a, b) => b.at - a.at).slice(0, 3); if (rs.length < 3) return '';
+  const avg = rs.reduce((a, r) => a + r.score / r.max, 0) / rs.length, i = LADDER.indexOf(lv);
+  if (avg >= 0.75 && i < 3) return `<div class="hint"><span>Last 3 rounds averaged ${Math.round(avg * 100)}%. Ready for a bigger challenge?</span><button class="primary" data-golv="${LADDER[i + 1]}">Try ${LEVELS[LADDER[i + 1]][0]}</button></div>`;
+  if (avg < 0.3 && i > 0) return `<div class="hint"><span>Last 3 rounds averaged ${Math.round(avg * 100)}%. An easier level could build confidence.</span><button class="ghost" data-golv="${LADDER[i - 1]}">Try ${LEVELS[LADDER[i - 1]][0]}</button></div>`;
+  return '';
+}
+function renderForYou() {
+  const me = meP(), el = $('forYou'); el.classList.toggle('hide', !me); if (!me) return;
+  const list = ranked(me.id, S.level), has = list.some(x => x.cnt > 0);
+  const focus = list.filter(x => x.kind !== 'strong').slice(0, 3), strong = list.filter(x => x.kind === 'strong');
+  const tag = x => x.kind === 'new' ? '<span class="tag n">new</span>' : `<span class="tag ${x.kind === 'weak' ? 'w' : x.kind === 'strong' ? 's' : 'n'}">${Math.round(x.acc * 100)}%</span>`;
+  const why = x => x.kind === 'weak' ? `Right ${Math.round(x.acc * 100)}% of the time. Read the lesson, then practise.` : x.kind === 'new' ? (x.cnt ? 'Only a few questions so far. Try some more.' : 'Not tried yet at this level.') : `Right ${Math.round(x.acc * 100)}% of the time. A bit more practice will make it strong.`;
+  el.innerHTML = `<h2>For ${esc(me.name)}</h2><p class="sub">${has ? `Picked from ${esc(me.name)}'s answers at ${LEVELS[S.level][0]}.` : `Play a round or try a lesson at ${LEVELS[S.level][0]} and this card will learn which topics to work on.`}</p>
+    ${focus.map(x => `<div class="fyrow"><div><span class="t">${esc(x.n)}</span>${tag(x)}<small>${why(x)}</small></div><div class="btns"><button class="ghost" data-forles="${x.k}">Lesson</button><button class="ghost" data-forprac="${x.k}">Practise round</button></div></div>`).join('')}
+    ${strong.length ? `<p style="margin:10px 0 0"><b>Strong topics:</b> ${strong.map(x => esc(x.n) + ' ' + Math.round(x.acc * 100) + '%').join(', ')}</p>` : ''}
+    ${levelHint(me.id, S.level)}
+    <div class="row" style="margin-top:14px"><button class="go" id="personal">Start my personal round</button><span style="color:var(--mute);font-size:15px;max-width:44ch">12 questions picked for ${esc(me.name)}: more on the topics to work on, harder ones on the strong topics.</span></div>`;
+}
+
 /* ---------- learn ---------- */
 const bestMap = () => { const me = meP(); return me ? (S.learn[me.id] || {}) : {}; };
 function renderLearn() {
@@ -415,6 +470,8 @@ function renderLearn() {
   const bm = bestMap(), me = meP();
   const done = TOPICS.filter(([k]) => (bm[k + '-' + S.lv] || 0) >= 4).length;
   $('lCount').textContent = me ? `${me.name} has mastered ${done} of 9 topics at ${LEVELS[S.lv][0]}.` : 'Pick a player on the Play page to keep track of mastered topics.';
+  const recs = me ? ranked(me.id, S.lv).filter(x => !(x.best >= 4)).slice(0, 3) : [];
+  $('lRecs').innerHTML = recs.length ? `<p style="margin:0 0 8px;font-weight:800">Recommended next for ${esc(me.name)}:</p><div class="recs">${recs.map(x => `<button data-lesson="${x.k}">${esc(x.n)}${x.acc != null && x.cnt >= 3 ? ` · ${Math.round(x.acc * 100)}%` : ''}</button>`).join('')}</div>` : '';
   $('lGrid').innerHTML = TOPICS.map(([k, n]) => { const l = Lessons[k][S.lv], b = bm[k + '-' + S.lv];
     return `<button class="lc" data-lesson="${k}"><svg viewBox="0 0 30 30" aria-hidden="true">${ICON[k]}</svg><span><b class="f">${n}</b><small>${l.t}</small><em class="${b >= 4 ? 'm' : b != null ? 'p' : ''}">${b == null ? 'Not started' : b >= 4 ? '★ Mastered · ' + b + '/5' : 'Best quiz ' + b + '/5'}</em></span></button>`; }).join('');
 }
@@ -429,12 +486,12 @@ function openLesson(tp) {
 }
 function startQuiz() {
   const { tp, lv } = S.lesson, qs = [], seen = new Set();
-  for (const t of [0, 0, 1, 1, 2]) for (let k = 0; k < 15; k++) { const q = MathGen.make(tp, lv, t); if (q && !seen.has(q.q + q.fig)) { seen.add(q.q + q.fig); qs.push(q); break; } }
+  for (const t of quizMode(tp, lv).tiers) for (let k = 0; k < 15; k++) { const q = MathGen.make(tp, lv, t); if (q && !seen.has(q.q + q.fig)) { seen.add(q.q + q.fig); qs.push(q); break; } }
   S.quiz = { qs, i: 0, right: 0, answered: false, res: [] }; renderQuiz(); $('quiz').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function renderQuiz() {
   const z = S.quiz, el = $('quiz'), key = S.lesson.tp + '-' + S.lesson.lv, best = bestMap()[key];
-  if (!z) { el.innerHTML = `<h3>Practice quiz</h3><p style="color:var(--mute);margin:6px 0 12px">5 questions on this lesson, from easy to tricky. No minus points here, and you'll see how to solve each one.${best != null ? ` Best so far: ${best}/5.` : ''}</p><button class="go" id="qzStart">Start the quiz</button>`; return; }
+  if (!z) { el.innerHTML = `<h3>Practice quiz</h3><p style="color:var(--mute);margin:6px 0 12px">${(m => `5 questions on this lesson. Set to <b>${m.name}</b>${m.why}`)(quizMode(S.lesson.tp, S.lesson.lv))} No minus points here, and you'll see how to solve each one.${best != null ? ` Best so far: ${best}/5.` : ''}</p><button class="go" id="qzStart">Start the quiz</button>`; return; }
   if (z.i >= z.qs.length) {
     const r = z.right, msg = r === 5 ? 'Perfect score! Topic mastered.' : r >= 4 ? 'Great job! Topic mastered.' : r >= 2 ? 'Good effort. Read the key facts again and have another go.' : 'Keep going. Try the worked example again, then retry the quiz.';
     el.innerHTML = `<div style="text-align:center"><h3>Quiz complete</h3><div class="big" style="margin:10px 0">${r} / 5</div><p style="font-weight:800">${msg}</p><div class="row" style="justify-content:center"><button class="go" id="qzStart">Try another quiz</button><button class="ghost" id="qzNextTopic">Next topic</button><button class="ghost" data-go="learn">All lessons</button></div></div>`; return; }
@@ -450,7 +507,7 @@ async function quizAnswer(i) {
 }
 async function quizNext() {
   const z = S.quiz; if (!z || !z.answered) return; z.answered = false; z.i++;
-  if (z.i >= z.qs.length) { const me = meP(), key = S.lesson.tp + '-' + S.lesson.lv; if (me) { const b = { ...(S.learn[me.id] || {}) }; if (!(b[key] >= z.right)) { b[key] = z.right; try { await store.saveLearn(me.id, b); } catch (e) { note('Could not save quiz progress just now.'); } } } }
+  if (z.i >= z.qs.length) { const me = meP(), key = S.lesson.tp + '-' + S.lesson.lv; if (me) { const b = { ...(S.learn[me.id] || {}) }, st = { ...(S.qstat[me.id] || {}) }; const o = st[key] || [0, 0]; st[key] = [o[0] + z.right, o[1] + z.qs.length]; if (!(b[key] >= z.right)) b[key] = z.right; try { await store.saveLearn(me.id, b, st); } catch (e) { note('Could not save quiz progress just now.'); } } }
   renderQuiz();
 }
 
@@ -463,7 +520,12 @@ document.addEventListener('click', async e => {
   if (b.dataset.c) { S.color = b.dataset.c; return renderSetup(); }
   if (b.dataset.lv) { S.level = +b.dataset.lv; ls.set('level', S.level); return renderSetup(); }
   if (b.dataset.tp) { S.topic = b.dataset.tp; ls.set('topic', S.topic); return renderSetup(); }
-  if (b.id === 'start' || b.id === 'again') return startGame();
+  if (b.id === 'start') return startGame();
+  if (b.id === 'again') return startGame(S.last && S.last.rec.topic === 'smart');
+  if (b.id === 'personal') return startGame(true);
+  if (b.dataset.forles) { S.lv = S.level; return openLesson(b.dataset.forles); }
+  if (b.dataset.forprac) { S.topic = b.dataset.forprac; ls.set('topic', S.topic); return startGame(); }
+  if (b.dataset.golv) { S.level = +b.dataset.golv; ls.set('level', S.level); return renderSetup(); }
   if (b.dataset.i != null && S.game) return answer(+b.dataset.i);
   if (b.id === 'skip') return answer(-1);
   if (b.id === 'next') return next();
@@ -508,7 +570,7 @@ render();
   let got = 0; const ready = () => { if (++got >= 2) { clearTimeout(timer); mode = 'db'; note(''); render(); } };
   let pReady = false, rReady = false;
   db.collection('players').onSnapshot(s => { S.players = s.docs.filter(d => d.exists).map(d => clean({ ...d.data(), id: d.id })); if (!pReady && !s.metadata.fromCache) { pReady = true; ready(); } else render(); }, err => { clearTimeout(timer); if (mode !== 'db') useLocal('Could not reach the shared leaderboard, so scores are kept on this device for now.'); });
-  db.collection('learn').onSnapshot(s => { const m = {}; for (const d of s.docs) { if (!d.exists) continue; const v = d.data(), b = {}; for (const [k, n] of Object.entries(v.best || {})) if (/^[a-z]+-[0-3]$/.test(k)) b[k] = Math.max(0, Math.min(5, +n || 0)); m[d.id] = b; } S.learn = m; if (mode === 'db') render(); }, err => {});
+  db.collection('learn').onSnapshot(s => { const m = {}, qs = {}; for (const d of s.docs) { if (!d.exists) continue; const v = d.data(), b = {}; for (const [k, n] of Object.entries(v.best || {})) if (/^[a-z]+-[0-3]$/.test(k)) b[k] = Math.max(0, Math.min(5, +n || 0)); m[d.id] = b; const st = {}; for (const [k, n] of Object.entries(v.stat || {})) if (/^[a-z]+-[0-3]$/.test(k) && Array.isArray(n)) st[k] = [Math.max(0, +n[0] || 0), Math.max(0, +n[1] || 0)]; qs[d.id] = st; } S.learn = m; S.qstat = qs; if (mode === 'db') render(); }, err => {});
   db.collection('rounds').orderBy('at', 'desc').limit(1000).onSnapshot(s => { S.rounds = s.docs.filter(d => d.exists).map(d => { const r = d.data(); return { ...r, id: d.id, level: [0, 1, 2, 3].includes(r.level) ? r.level : 0, score: +r.score || 0, max: +r.max || 0, right: +r.right || 0, wrong: +r.wrong || 0, skip: +r.skip || 0, secs: +r.secs || 0, at: +r.at || 0 }; }); if (!rReady && !s.metadata.fromCache) { rReady = true; ready(); } else render(); }, err => { if (!rReady) { rReady = true; ready(); } });
 })();
 }

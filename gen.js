@@ -587,6 +587,12 @@
     }
     return out;
   }
-  const api = { TOPICS, make, round, G, G1, fr };
+  /* personal round: plan is a list of {topic, tier} */
+  function roundPlan(L, plan) {
+    const out = [], used = new Set();
+    for (const { topic, tier } of plan) for (let k = 0; k < 20; k++) { const q = make(topic, L, tier); if (q && !used.has(q.q + q.fig)) { used.add(q.q + q.fig); out.push(q); break; } }
+    return out;
+  }
+  const api = { TOPICS, make, round, roundPlan, G, G1, fr };
   if (typeof module !== 'undefined') module.exports = api; else root.MathGen = api;
 })(this);
