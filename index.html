@@ -131,6 +131,7 @@ tr.me td{background:var(--sun2)}
     <button data-go="setup" aria-current="true">Play</button>
     <button data-go="board">Leaderboard</button>
     <button data-go="learn">Learn</button>
+    <button data-go="groups">Groups</button>
     <button data-go="me">My progress</button>
   </nav>
   <div class="who" id="who"></div>
@@ -216,7 +217,9 @@ tr.me td{background:var(--sun2)}
 
   <section id="v-board" class="hide">
     <div class="card">
-      <h2 style="margin-bottom:14px">Leaderboard</h2>
+      <div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Leaderboard</h2><button class="ghost hide" id="bRefresh">Refresh</button></div>
+      <label class="hide" id="bSrcWrap" style="display:block;margin-bottom:12px"><span>Show</span><select id="bSrc"></select></label>
+      <p id="bSrcNote" class="hide" style="color:var(--mute);margin:0 0 12px;font-size:15px"></p>
       <div class="tabs" id="bLevels"></div>
       <div class="filters">
         <label><span>Rank by</span><select id="bMode"><option value="best">Best single round</option><option value="total">Total points (all rounds)</option><option value="week">Best round this week</option></select></label>
@@ -247,6 +250,22 @@ tr.me td{background:var(--sun2)}
     <div class="card" id="quiz"></div>
   </section>
 
+  <section id="v-groups" class="hide">
+    <div class="note hide" id="gNote"></div>
+    <div class="card">
+      <h2>Groups</h2>
+      <p style="color:var(--mute);margin:6px 0 0">Make a group for your family, class or friends. Everyone who joins with the code shares one leaderboard, on any phone, tablet or computer. Each new round is added to the group automatically.</p>
+    </div>
+    <div class="card"><h3>Your groups</h3><div id="gList" style="margin-top:10px"></div></div>
+    <div class="card">
+      <div class="filters" style="margin:0">
+        <form id="gCreate"><h3 style="margin-bottom:10px">Start a new group</h3><label><span>Group name</span><input id="gName" maxlength="30" placeholder="e.g. Tan family" autocomplete="off"></label><button class="primary" style="margin-top:10px">Create group</button></form>
+        <form id="gJoin"><h3 style="margin-bottom:10px">Join a group</h3><label><span>Join code</span><input id="gCode" maxlength="6" placeholder="6 letters, e.g. H2CFXS" autocomplete="off" style="text-transform:uppercase;letter-spacing:.1em"></label><button class="primary" style="margin-top:10px">Join</button></form>
+      </div>
+      <div class="err" id="gErr" style="margin-top:10px"></div>
+    </div>
+  </section>
+
   <section id="v-me" class="hide">
     <div class="card">
       <h2 id="mTitle"></h2>
@@ -261,6 +280,7 @@ tr.me td{background:var(--sun2)}
     </div>
   </section>
 </main>
+<script src="config.js"></script>
 <script src="gen.js"></script>
 <script src="lessons.js"></script>
 <script>
@@ -304,7 +324,7 @@ const av = p => `<span class="av" style="background:${p ? p.color : '#999'}">${e
 const meP = () => S.players.find(p => p.id === S.me);
 const frx = s => String(s).replace(/<span class="frx">(-?\d+)\/(\d+)<\/span>/g, '<span class="fr"><i>$1</i><i>$2</i></span>');
 const chx = s => { const m = /^(-?\d+)\/(\d+)$/.exec(s); return m ? `<span class="fr"><i>${m[1]}</i><i>${m[2]}</i></span>` : esc(s); };
-function go(v) { if (S.game && v !== 'play' && S.view === 'play') return; S.view = v; for (const x of ['setup', 'play', 'done', 'board', 'learn', 'lesson', 'me']) $('v-' + x).classList.toggle('hide', x !== v); document.querySelectorAll('.nav button').forEach(b => b.setAttribute('aria-current', b.dataset.go === v || (v === 'play' || v === 'done') && b.dataset.go === 'setup' || v === 'lesson' && b.dataset.go === 'learn')); render(); scrollTo(0, 0); }
+function go(v) { if (S.game && v !== 'play' && S.view === 'play') return; S.view = v; for (const x of ['setup', 'play', 'done', 'board', 'learn', 'lesson', 'groups', 'me']) $('v-' + x).classList.toggle('hide', x !== v); document.querySelectorAll('.nav button').forEach(b => b.setAttribute('aria-current', b.dataset.go === v || (v === 'play' || v === 'done') && b.dataset.go === 'setup' || v === 'lesson' && b.dataset.go === 'learn')); render(); scrollTo(0, 0); }
 
 function render() {
   const me = meP();
@@ -313,6 +333,7 @@ function render() {
   if (S.view === 'board') renderBoard();
   if (S.view === 'me') renderMe();
   if (S.view === 'learn') renderLearn();
+  if (S.view === 'groups') renderGroups();
 }
 function renderSetup() {
   renderForYou();
@@ -379,6 +400,7 @@ async function finish() {
   $('dStats').innerHTML = [['Correct', right], ['Wrong', wrong], ['Skipped', skipped], ['Not reached', g.qs.length - done.length]].map(([a, b]) => `<div class="stat"><b>${b}</b>${a}</div>`).join('');
   $('dReview').innerHTML = g.qs.map((q, i) => { const r = g.res[i]; return `<div style="padding:10px 0;border-top:2px solid var(--line)"><b>${i + 1}. ${r ? (r.ok ? '✓' : r.skip ? 'Skipped' : '✗') : 'Not reached'} </b><span style="color:var(--mute)">(${q.tier + 3} pts)</span> ${frx(q.q)}<br><span style="color:var(--mute)">Answer: ${chx(q.ch[q.a])}. ${frx(q.ex)}</span></div>`; }).join('');
   $('dRank').textContent = 'Saving your score…';
+  queueGroupRound(rec);
   try { await store.addRound(rec); } catch (e) { $('dRank').textContent = e && e.code === 'quota_exceeded' ? 'The leaderboard is full, so this score was not saved.' : 'Could not save this score. Check your connection.'; return; }
   const best = bestBy(S.rounds.concat(S.rounds.some(r => r.id === rec.id) ? [] : [rec]).filter(r => r.level === g.level), r => true);
   const pos = best.findIndex(b => b.pid === me.id) + 1;
@@ -395,15 +417,16 @@ function renderBoard() {
   $('bLevels').innerHTML = ORDER.map(i => [LEVELS[i], i]).map(([l, i]) => `<button data-bl="${i}" aria-pressed="${i === S.bLevel}">${l[0]}</button>`).join('');
   if (!$('bTopic').options.length) $('bTopic').innerHTML = `<option value="all">All topics</option><option value="mixed">Mixed rounds only</option><option value="smart">Personal mix rounds</option>` + TOPICS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
   const md = $('bMode').value, tp = $('bTopic').value, weekAgo = Date.now() - 7 * 864e5;
-  const rs = S.rounds.filter(r => r.level === S.bLevel && (tp === 'all' || r.topic === tp) && S.players.some(p => p.id === r.pid));
+  renderSrc(); const B = boardSrc();
+  const rs = B.rounds.filter(r => r.level === S.bLevel && (tp === 'all' || r.topic === tp) && B.players.some(p => p.id === r.pid));
   const agg = {}; for (const r of rs) { const a = agg[r.pid] = agg[r.pid] || { pid: r.pid, total: 0, n: 0, right: 0, q: 0, best: null, wbest: null }; a.total += r.score; a.n++; a.right += r.right; a.q += r.right + r.wrong + r.skip; if (!a.best || r.score > a.best.score) a.best = r; if (r.at >= weekAgo && (!a.wbest || r.score > a.wbest.score)) a.wbest = r; }
   let rows = Object.values(agg).map(a => ({ ...a, pts: md === 'total' ? a.total : md === 'week' ? (a.wbest ? a.wbest.score : null) : a.best.score, secs: (md === 'week' ? a.wbest : a.best)?.secs || 0 })).filter(a => a.pts != null);
   rows.sort((a, b) => b.pts - a.pts || a.secs - b.secs);
   const M = ['#ffd23f', '#cfd6e6', '#e7a46a'];
-  $('bBody').innerHTML = rows.length ? rows.map((a, i) => { const p = S.players.find(x => x.id === a.pid); return `<tr class="${a.pid === S.me ? 'me' : ''}"><td class="rank">${i < 3 ? `<span class="medal" style="background:${M[i]}">${i + 1}</span>` : i + 1}</td><td><span class="row" style="flex-wrap:nowrap">${av(p)}${esc(p.name)}</span></td><td class="n"><b>${a.pts}</b></td><td class="n hide-s">${a.n}</td><td class="n hide-s">${a.q ? Math.round(a.right / a.q * 100) : 0}%</td></tr>`; }).join('')
+  $('bBody').innerHTML = B.loading ? `<tr><td colspan="5" class="empty">Loading the group's leaderboard…</td></tr>` : rows.length ? rows.map((a, i) => { const p = B.players.find(x => x.id === a.pid); return `<tr class="${a.pid === B.me ? 'me' : ''}"><td class="rank">${i < 3 ? `<span class="medal" style="background:${M[i]}">${i + 1}</span>` : i + 1}</td><td><span class="row" style="flex-wrap:nowrap">${av(p)}${esc(p.name)}</span></td><td class="n"><b>${a.pts}</b></td><td class="n hide-s">${a.n}</td><td class="n hide-s">${a.q ? Math.round(a.right / a.q * 100) : 0}%</td></tr>`; }).join('')
     : `<tr><td colspan="5" class="empty">No rounds yet at this level${tp !== 'all' ? ' for this topic' : ''}. Play one to get on the board!</td></tr>`;
-  const recent = S.rounds.filter(r => S.players.some(p => p.id === r.pid)).sort((a, b) => b.at - a.at).slice(0, 10);
-  $('bRecent').innerHTML = recent.length ? recent.map(r => { const p = S.players.find(x => x.id === r.pid); return `<tr><td><span class="row" style="flex-wrap:nowrap">${av(p)}${esc(p.name)}</span></td><td class="hide-s">${esc(LEVELS[r.level][0])} · ${esc(TNAME[r.topic] || '')}</td><td class="n">${r.score}/${r.max}</td><td class="n">${ago(r.at)}</td></tr>`; }).join('') : `<tr><td colspan="4" class="empty">No rounds played yet.</td></tr>`;
+  const recent = B.rounds.filter(r => B.players.some(p => p.id === r.pid)).sort((a, b) => b.at - a.at).slice(0, 10);
+  $('bRecent').innerHTML = recent.length ? recent.map(r => { const p = B.players.find(x => x.id === r.pid); return `<tr><td><span class="row" style="flex-wrap:nowrap">${av(p)}${esc(p.name)}</span></td><td class="hide-s">${esc(LEVELS[r.level][0])} · ${esc(TNAME[r.topic] || '')}</td><td class="n">${r.score}/${r.max}</td><td class="n">${ago(r.at)}</td></tr>`; }).join('') : `<tr><td colspan="4" class="empty">No rounds played yet.</td></tr>`;
 }
 const ago = t => { const s = (Date.now() - t) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
 
@@ -511,6 +534,81 @@ async function quizNext() {
   renderQuiz();
 }
 
+/* ---------- groups (Supabase, public site) ---------- */
+const CFG = window.HM_CONFIG || {};
+const gReady = () => !!(CFG.supabaseUrl && CFG.supabaseKey) && !window.claude;
+S.groups = ls.get('groups', []); S.gm = ls.get('gm', {}); S.gcache = ls.get('gcache', {}); S.gq = ls.get('gqueue', []);
+const saveG = () => { ls.set('groups', S.groups); ls.set('gm', S.gm); ls.set('gcache', S.gcache); ls.set('gqueue', S.gq); };
+const cleanRound = r => ({ ...r, level: [0, 1, 2, 3].includes(r.level) ? r.level : 0, score: +r.score || 0, max: +r.max || 0, right: +r.right || 0, wrong: +r.wrong || 0, skip: +r.skip || 0, secs: +r.secs || 0, at: +r.at || 0, by: r.by && typeof r.by === 'object' ? r.by : {} });
+async function sb(fn, args) {
+  const res = await fetch(CFG.supabaseUrl.replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseKey, Authorization: 'Bearer ' + CFG.supabaseKey }, body: JSON.stringify(args) });
+  const txt = await res.text(); let body = null; try { body = txt ? JSON.parse(txt) : null; } catch (e) {}
+  if (!res.ok) { const e = new Error((body && body.message) || 'request failed'); e.status = res.status; throw e; }
+  return body;
+}
+const gMsg = e => /no such group/.test(e.message) ? 'There is no group with that code. Check the letters and try again.' : /full/.test(e.message) ? 'That group is full (50 players).' : /bad group name/.test(e.message) ? 'Give the group a name of up to 30 characters.' : /not a member/.test(e.message) ? 'That player is no longer in the group.' : 'Could not reach the group server. Check your internet connection and try again.';
+async function loadGroup(code) {
+  if (!gReady()) return null;
+  try { const g = await sb('hm_get_group', { p_code: code }); if (!g) return null;
+    S.gcache[code] = { name: String(g.name || ''), members: (g.members || []).map(clean), rounds: (g.rounds || []).map(cleanRound), at: Date.now() };
+    const mine = S.groups.find(x => x.code === code); if (mine) mine.name = S.gcache[code].name; saveG(); S.gOff = false; return S.gcache[code];
+  } catch (e) { S.gOff = true; return null; }
+}
+async function joinGroup(code, p) {
+  const m = await sb('hm_join', { p_code: code, p_name: p.name, p_color: p.color, p_level: p.level });
+  S.gm[code] = S.gm[code] || {}; S.gm[code][p.id] = m.id;
+  for (const r of S.rounds.filter(r => r.pid === p.id)) S.gq.push({ code, member: m.id, rec: r }); // bring this player's earlier rounds along
+  saveG(); await flushQueue();
+}
+function queueGroupRound(rec) { let n = 0; for (const g of S.groups) { const m = (S.gm[g.code] || {})[rec.pid]; if (m) { S.gq.push({ code: g.code, member: m, rec }); n++; } } if (n) { saveG(); flushQueue(); } }
+let flushing = false;
+async function flushQueue() {
+  if (!gReady() || flushing || !S.gq.length) return; flushing = true;
+  try { while (S.gq.length) { const j = S.gq[0], r = j.rec;
+      try { await sb('hm_add_round', { p_code: j.code, p_member: j.member, p_round: { id: r.id, level: r.level, topic: r.topic, score: r.score, max: r.max, right: r.right, wrong: r.wrong, skip: r.skip, secs: Math.min(r.secs, 86400), at: r.at, by: r.by || {} } }); }
+      catch (e) { if (e.status && e.status < 500) { S.gq.shift(); saveG(); continue; } break; }
+      S.gq.shift(); saveG(); }
+  } finally { flushing = false; }
+  if (S.view === 'board' && S.bSrc && S.bSrc !== 'local') { await loadGroup(S.bSrc); renderBoard(); }
+}
+function renderSrc() {
+  const show = S.groups.length > 0, cur = S.bSrc || 'local';
+  $('bSrc').innerHTML = `<option value="local">This device</option>` + S.groups.map(g => `<option value="${esc(g.code)}">Group: ${esc(g.name)}</option>`).join('');
+  $('bSrc').value = [...$('bSrc').options].some(o => o.value === cur) ? cur : 'local'; S.bSrc = $('bSrc').value;
+  const c = S.bSrc, gc = S.gcache[c];
+  $('bSrcWrap').classList.toggle('hide', !show); $('bRefresh').classList.toggle('hide', c === 'local'); $('bSrcNote').classList.toggle('hide', c === 'local');
+  if (c !== 'local') $('bSrcNote').textContent = (S.gOff ? 'Offline: showing the group leaderboard as last loaded' + (gc ? ` (${ago(gc.at)})` : '') + '. ' : '') + `Join code ${c}.` + (S.gq.length ? ` ${S.gq.length} round(s) waiting to upload.` : '');
+}
+function boardSrc() {
+  const c = S.bSrc || 'local'; if (c === 'local') return { players: S.players, rounds: S.rounds, me: S.me };
+  const g = S.gcache[c]; if (!g) return { players: [], rounds: [], me: null, loading: !S.gOff };
+  return { players: g.members, rounds: g.rounds, me: (S.gm[c] || {})[S.me] };
+}
+function renderGroups() {
+  const me = meP(), ok = gReady();
+  $('gNote').classList.toggle('hide', ok);
+  $('gNote').innerHTML = window.claude ? `Groups work on the public site: <a href="${esc(CFG.siteUrl || '#')}">${esc(CFG.siteUrl || '')}</a>. Open it there to create or join a group.` : 'Groups are not switched on yet: the group server still needs to be connected.';
+  document.querySelectorAll('#gCreate button, #gJoin button').forEach(b => b.disabled = !ok);
+  $('gList').innerHTML = S.groups.length ? S.groups.map(g => { const ids = S.gm[g.code] || {}, mem = S.players.filter(p => ids[p.id]), cnt = S.gcache[g.code]?.members.length;
+    return `<div style="border-top:2px solid var(--line);padding:12px 0"><div class="row" style="justify-content:space-between"><div><b class="f" style="font-size:20px">${esc(g.name)}</b><div style="color:var(--mute);font-size:15px">Join code <b style="letter-spacing:.1em;color:var(--ink)">${esc(g.code)}</b>${cnt != null ? ` · ${cnt} player${cnt === 1 ? '' : 's'}` : ''}</div></div>
+      <div class="row"><button class="ghost" data-gcopy="${esc(g.code)}">Copy invite</button><button class="ghost" data-gboard="${esc(g.code)}">Leaderboard</button></div></div>
+      <div class="row" style="margin-top:8px">${mem.map(p => `<span class="pl">${av(p)}${esc(p.name)}</span>`).join('')}${me && !ids[me.id] && ok ? `<button class="primary" data-gadd="${esc(g.code)}">Add ${esc(me.name)} to this group</button>` : ''}${me && ids[me.id] && ok ? `<button class="ghost" data-gleave="${esc(g.code)}">${S.confirmLeave === g.code ? 'Tap again: remove ' + esc(me.name) + ' and their group scores' : 'Remove ' + esc(me.name)}</button>` : ''}</div></div>`; }).join('')
+    : `<p class="empty">No groups yet. Start one below, or join with a code someone sent you.</p>`;
+  $('gErr').textContent = me ? '' : 'Pick or add a player on the Play page first. Groups add the player who is playing.';
+}
+$('gCreate').addEventListener('submit', async e => { e.preventDefault(); const me = meP(), name = $('gName').value.trim(); $('gErr').textContent = '';
+  if (!me) return renderGroups(); if (!name) { $('gErr').textContent = 'Give the group a name.'; return; }
+  try { const g = await sb('hm_create_group', { p_name: name }); S.groups.push({ code: g.code, name: g.name }); saveG(); await joinGroup(g.code, me); $('gName').value = ''; await loadGroup(g.code); renderGroups(); $('gList').insertAdjacentHTML('afterbegin', `<p class="hint">Group created. Send the join code ${esc(g.code)} to the others.</p>`); }
+  catch (err) { $('gErr').textContent = gMsg(err); } });
+$('gJoin').addEventListener('submit', async e => { e.preventDefault(); const me = meP(), code = $('gCode').value.trim().toUpperCase(); $('gErr').textContent = '';
+  if (!me) return renderGroups(); if (!/^[A-Z0-9]{6}$/.test(code)) { $('gErr').textContent = 'A join code has 6 letters and numbers.'; return; }
+  try { const g = await sb('hm_get_group', { p_code: code }); if (!g) { $('gErr').textContent = gMsg(new Error('no such group')); return; }
+    if (!S.groups.some(x => x.code === code)) S.groups.push({ code, name: String(g.name) }); saveG(); await joinGroup(code, me); $('gCode').value = ''; await loadGroup(code); renderGroups(); }
+  catch (err) { $('gErr').textContent = gMsg(err); } });
+$('bSrc').addEventListener('change', async () => { S.bSrc = $('bSrc').value; renderBoard(); if (S.bSrc !== 'local') { await loadGroup(S.bSrc); renderBoard(); } });
+setInterval(async () => { if (S.view === 'board' && S.bSrc && S.bSrc !== 'local' && !document.hidden) { await loadGroup(S.bSrc); renderBoard(); } }, 30000);
+addEventListener('online', flushQueue);
+
 /* ---------- events ---------- */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -530,6 +628,13 @@ document.addEventListener('click', async e => {
   if (b.id === 'skip') return answer(-1);
   if (b.id === 'next') return next();
   if (b.id === 'quit') return finish();
+  if (b.id === 'bRefresh') { await loadGroup(S.bSrc); return renderBoard(); }
+  if (b.dataset.gboard) { S.bSrc = b.dataset.gboard; go('board'); await loadGroup(S.bSrc); return renderBoard(); }
+  if (b.dataset.gcopy) { const code = b.dataset.gcopy, g = S.groups.find(x => x.code === code), link = (CFG.siteUrl || location.href.split('#')[0]) + '#join-' + code;
+    const txt = `Join "${g ? g.name : 'our group'}" on Hop Maths: ${link} (join code ${code})`; try { await navigator.clipboard.writeText(txt); b.textContent = 'Copied!'; } catch (e) { b.textContent = 'Code: ' + code; } setTimeout(() => { b.textContent = 'Copy invite'; }, 2500); return; }
+  if (b.dataset.gadd) { const me = meP(); if (!me) return; try { await joinGroup(b.dataset.gadd, me); await loadGroup(b.dataset.gadd); } catch (e) { $('gErr').textContent = gMsg(e); return; } return renderGroups(); }
+  if (b.dataset.gleave) { const code = b.dataset.gleave, me = meP(); if (!me) return; if (S.confirmLeave !== code) { S.confirmLeave = code; return renderGroups(); } S.confirmLeave = null;
+    try { await sb('hm_leave', { p_code: code, p_member: S.gm[code][me.id] }); delete S.gm[code][me.id]; S.gq = S.gq.filter(j => !(j.code === code && j.rec.pid === me.id)); if (!Object.keys(S.gm[code]).length) { S.groups = S.groups.filter(g => g.code !== code); delete S.gcache[code]; if (S.bSrc === code) S.bSrc = 'local'; } saveG(); } catch (e) { $('gErr').textContent = gMsg(e); return; } return renderGroups(); }
   if (b.dataset.ll) { S.lv = +b.dataset.ll; return renderLearn(); }
   if (b.dataset.lesson) return openLesson(b.dataset.lesson);
   if (b.id === 'nextStep') { const hid = [...document.querySelectorAll('#exSteps li.hide')]; if (hid.length) hid[0].classList.remove('hide'); if (hid.length <= 1) { $('exAns').classList.remove('hide'); b.classList.add('hide'); } else b.textContent = 'Show the next step'; return; }
@@ -562,6 +667,8 @@ const ro = new ResizeObserver(() => { if (S.game) drawTrail(); }); ro.observe(do
 
 /* ---------- connect the shared database ---------- */
 render();
+{ const m = /^#join-([A-Za-z0-9]{6})$/.exec(location.hash); if (m) { $('gCode').value = m[1].toUpperCase(); go('groups'); } }
+flushQueue();
 (async () => {
   const timer = setTimeout(() => { if (mode === 'loading') useLocal('The shared leaderboard is taking a while to load, so scores are being kept on this device for now.'); }, 10000);
   try { db = window.claude && await window.claude.use('db'); } catch (e) { db = null; }
