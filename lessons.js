@@ -156,5 +156,54 @@ prob: [
     tip: 'Draw the 6 × 6 table of sums once. It answers every two-dice question.' }
 ]
 };
+/* Primary 1-2 lessons (level index 3) */
+const P12 = {
+num: { t: 'Adding, taking away, tens and ones',
+  idea: 'Adding puts groups together. Taking away makes a group smaller. Every two-digit number is made of tens and ones.',
+  facts: ['8 + 5: make 10 first (8 + 2), then add the last 3: 13.', 'Take away by counting back: 15 − 3 is 14, 13, 12.', '47 is 4 tens and 7 ones.', 'Double 6 is 6 + 6 = 12. Half of 12 is 6.', 'To find the biggest number, look at the tens first.'],
+  ex: { q: 'What is 27 + 8?', steps: ['27 + 3 makes 30.', '8 − 3 leaves 5 more to add.', '30 + 5 = 35.'], a: '35' },
+  tip: 'Check a take-away sum by adding back: if 15 − 3 = 12, then 12 + 3 should be 15.' },
+logic: { t: 'Tallest and shortest, more and fewer',
+  idea: 'Read one clue at a time and draw it. "More than" means add on. "Taller than" means higher up your drawing.',
+  facts: ['If Ali is taller than Ben and Ben is taller than Chen, Ali is tallest and Chen is shortest.', '"5 more than 3" means 3 + 5 = 8.', 'Tomorrow is one day forward; yesterday is one day back.', 'If 1 apple weighs the same as 2 strawberries, 3 apples weigh the same as 6 strawberries.'],
+  ex: { q: 'Mei is taller than Siti. Siti is taller than Amir. Who is shortest?', steps: ['Draw Mei at the top, then Siti under her.', 'Amir goes under Siti.', 'Amir is at the bottom.'], a: 'Amir' },
+  tip: 'Draw stick people from tallest to shortest. Pictures make clue puzzles easy.' },
+geo: { t: 'Shapes, sides and corners',
+  idea: 'Flat shapes have straight sides and corners. Count them by touching each one as you go round.',
+  facts: ['Triangle: 3 sides, 3 corners.', 'Square and rectangle: 4 sides, 4 corners.', 'Pentagon: 5 sides. Hexagon: 6 sides.', 'A circle has no straight sides and no corners.', 'A shape made of small squares: count every square once.'],
+  ex: { q: 'How many sides do one triangle and one square have altogether?', steps: ['A triangle has 3 sides.', 'A square has 4 sides.', '3 + 4 = 7.'], a: '7' },
+  tip: 'Put a dot on each corner as you count so you never count one twice.' },
+pat: { t: 'Counting in 2s, 5s and 10s, and shape patterns',
+  idea: 'A pattern follows a rule. Find the rule, then use it to find the next one.',
+  facts: ['Counting in 2s: 2, 4, 6, 8, 10.', 'Counting in 5s: 5, 10, 15, 20.', 'Counting in 10s: 10, 20, 30, 40.', 'Counting back in 10s: 50, 40, 30.', 'Shape pattern ● ▲ ● ▲ repeats every 2.'],
+  ex: { q: 'What comes next? 10, 15, 20, 25, ?', steps: ['Each number is 5 more than the one before.', '25 + 5 = 30.'], a: '30' },
+  tip: 'Say the pattern out loud. Your ears often hear the rule before your eyes see it.' },
+count: { t: 'Counting carefully and equal groups',
+  idea: 'Count objects in rows or groups so you never miss one. Equal groups can be added again and again.',
+  facts: ['Count in 5s when objects are in rows of 5.', '3 plates with 4 cakes each: 4 + 4 + 4 = 12.', '2 hats and 3 scarves make 2 × 3 = 6 different pairs.', '3 children can stand in a line in 6 ways.'],
+  ex: { q: 'There are 4 bags with 5 marbles in each. How many marbles?', steps: ['Count in 5s, once for each bag.', '5, 10, 15, 20.'], a: '20' },
+  tip: 'Make a list when you count ways. Start with one choice and change one thing at a time.' },
+meas: { t: 'Clocks, coins and calendars',
+  idea: 'On a clock the short hand shows the hour and the long hand shows the minutes. Money is counted in ringgit (RM) and sen.',
+  facts: ['Long hand on 12: o’clock, like 3:00.', 'Long hand on 6: half past, like 3:30.', 'Long hand on 3: quarter past (3:15). On 9: quarter to.', 'RM1 = 100 sen. Two 20 sen coins make 40 sen.', 'A week has 7 days. A year has 12 months.'],
+  ex: { q: 'A toy costs RM6. You pay with RM10. How much change?', steps: ['Count up from 6 to 10: 7, 8, 9, 10.', 'That is 4 steps.'], a: 'RM4' },
+  tip: 'Look at the short hand first to get the hour, then the long hand for the minutes.' },
+frac: { t: 'Halves, quarters and fair sharing',
+  idea: 'A half is one of 2 equal parts. A quarter is one of 4 equal parts. The parts must be the same size.',
+  facts: ['Half of 10 is 5.', 'A quarter of 12: halve it (6), then halve again (3).', '12 sweets shared by 3 children: 4 each.', 'A shape cut into 3 equal parts with 1 shaded is one third (1/3).'],
+  ex: { q: 'What is a quarter of 16?', steps: ['Half of 16 is 8.', 'Half of 8 is 4.'], a: '4' },
+  tip: 'Fair sharing means everyone gets the same. Share one at a time if you are unsure.' },
+alg: { t: 'Missing numbers and shape puzzles',
+  idea: 'A box □ hides a number. Use the opposite: take away to undo adding, add to undo taking away.',
+  facts: ['□ + 4 = 9, so □ = 9 − 4 = 5.', '□ − 3 = 6, so □ = 6 + 3 = 9.', '▲ + ▲ = 10 means ▲ is 5.', 'I think of a number and add 2 to get 7: the number is 5.'],
+  ex: { q: '▲ + ▲ = 8 and ▲ + ■ = 7. What is ■?', steps: ['▲ + ▲ = 8, so ▲ = 4.', '4 + ■ = 7, so ■ = 3.'], a: '3' },
+  tip: 'Put your answer back in the box and check the sum is true.' },
+prob: { t: 'Certain, likely and impossible',
+  idea: 'Some things must happen (certain), some cannot happen (impossible), and some are in between. More of a colour means more likely.',
+  facts: ['A bag of only red balls: picking red is certain.', 'Picking blue from that bag is impossible.', '9 red and 1 blue: red is likely, blue is unlikely.', 'Same number of each: equally likely.', 'In a chart, the tallest bar is the most popular.'],
+  ex: { q: 'A bag has 6 green balls and 2 yellow balls. Which colour are you more likely to pick?', steps: ['There are more green balls (6) than yellow (2).'], a: 'Green' },
+  tip: 'Picture yourself putting your hand in the bag. Which colour would you touch most?' }
+};
+for (const k in P12) L[k][3] = P12[k];
 if (typeof module !== 'undefined') module.exports = L; else root.Lessons = L;
 })(this);

@@ -467,6 +467,101 @@
     }
   ];
 
+
+  /* ---------- Primary 1-2 (level 3): its own gentler set ---------- */
+  const G1 = {};
+  const SHAPES = [['triangle', 3], ['square', 4], ['rectangle', 4], ['pentagon', 5], ['hexagon', 6]];
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const dots = (n, per) => { per = per || 5; const rows = Math.ceil(n / per), s = 30; let g = ''; for (let i = 0; i < n; i++) g += `<circle cx="${20 + (i % per) * s + Math.floor((i % per) / 5) * 10}" cy="${20 + Math.floor(i / per) * s}" r="11" class="fc"/>`; return svg(30 + per * s + (per > 5 ? 10 : 0), 10 + rows * s, g); };
+  G1.num = [
+    (L, t) => { const top = [20, 50, 100][t], a = R(2, top - 5), b = R(1, Math.min(top - a, t === 2 ? 50 : 20));
+      if (Math.random() < .5) return N(`What is ${a} + ${b}?`, a + b, [a + b + 1, a + b - 1, a + b + 10, a + b - 10, a - b], `${a} + ${b} = ${a + b}.`);
+      const big = a + b; return N(`What is ${big} − ${b}?`, a, [a + 1, a - 1, a + 10, big + b, a - 10], `${big} − ${b} = ${a}. Check: ${a} + ${b} = ${big}.`); },
+    (L, t) => { const tn = R(1, 9), on = R(0, 9);
+      if (t === 0) return N(`What number is ${tn} tens and ${on} ones?`, tn * 10 + on, [on * 10 + tn, tn + on, tn * 10, tn * 10 + on + 10, tn * 100 + on], `${tn} tens = ${tn * 10}, plus ${on} ones = ${tn * 10 + on}.`);
+      if (t === 1) { const n = R(4, 15); return N(`What is double ${n}?`, 2 * n, [n + 2, 2 * n + 1, 2 * n - 2, n, 2 * n + 10], `Double means add it to itself: ${n} + ${n} = ${2 * n}.`); }
+      const n = R(3, 20) * 2; return N(`What is half of ${n}?`, n / 2, [n - 2, n / 2 + 1, n / 2 - 1, n * 2, n / 2 + 2], `Half of ${n} is ${n / 2}, because ${n / 2} + ${n / 2} = ${n}.`); },
+    (L, t) => { const ns = []; while (ns.length < 5) { const x = R(t === 0 ? 1 : 10, t === 0 ? 20 : 99); if (!ns.includes(x)) ns.push(x); } const big = Math.random() < .5, ans = big ? Math.max(...ns) : Math.min(...ns);
+      return T(`Which number is the ${big ? 'biggest' : 'smallest'}?`, String(ans), ns.map(String), `Compare the tens first, then the ones. ${ans} is the ${big ? 'biggest' : 'smallest'}.`, '', ns.map(String)); }
+  ];
+  G1.logic = [
+    (L, t) => { const k = t === 0 ? 3 : 4, ppl = shuf(NAMES).slice(0, k), clues = []; for (let i = 0; i < k - 1; i++) clues.push(`${ppl[i]} is taller than ${ppl[i + 1]}.`);
+      const sh = Math.random() < .5; const others = shuf(NAMES.filter(n => !ppl.includes(n))).slice(0, 5 - k);
+      return T(`${shuf(clues).join(' ')} Who is the ${sh ? 'shortest' : 'tallest'}?`, sh ? ppl[k - 1] : ppl[0], ppl.concat(others), `In order from tallest: ${ppl.join(', ')}.`); },
+    (L, t) => { const [a, b] = shuf(NAMES).slice(0, 2), x = R(2, 9), d = R(1, 6);
+      if (t < 2) return N(`${b} has ${x} marbles. ${a} has ${d} more than ${b}. How many marbles does ${a} have?`, x + d, [x, d, x - d, x + d + 1, x + d - 1].filter(v => v >= 0), `${x} + ${d} = ${x + d}.`);
+      return N(`${a} and ${b} have ${2 * x + d} stickers together. ${a} has ${d} more than ${b}. How many does ${b} have?`, x, [x + d, 2 * x + d, x + 1, x - 1, d], `Take away the extra ${d}: ${2 * x}. Share it equally: ${x} each, so ${b} has ${x}.`); },
+    (L, t) => { const today = R(0, 6), opts = [['tomorrow', 1], ['yesterday', -1], ['the day after tomorrow', 2], ['the day before yesterday', -2]], [w, k] = t === 0 ? pick(opts.slice(0, 2)) : pick(opts.slice(2));
+      const q = w === 'yesterday' || w === 'the day before yesterday' ? `Today is ${DAYS[today]}. What day was ${w}?` : `Today is ${DAYS[today]}. What day will it be ${w}?`;
+      return T(q, DAYS[(today + k + 7) % 7], DAYS, `Count ${Math.abs(k)} day${Math.abs(k) > 1 ? 's' : ''} ${k > 0 ? 'forward' : 'back'} from ${DAYS[today]}.`, '', DAYS); },
+    (L, t) => { const k = R(2, 3), n = R(2, 4 + t); return N(`1 apple weighs the same as ${k} strawberries. How many strawberries weigh the same as ${n} apples?`, k * n, [k + n, n, k, k * n + 1, k * n - 1], `Each apple is ${k} strawberries: ${Array(n).fill(k).join(' + ')} = ${k * n}.`); }
+  ];
+  G1.geo = [
+    (L, t) => { const [nm, n] = pick(SHAPES.slice(0, t === 0 ? 3 : 5)), w = pick(['sides', 'corners']);
+      if (t < 2) return N(`How many ${w} does a ${nm} have?`, n, [3, 4, 5, 6, 8, 2].filter(x => x !== n), `A ${nm} has ${n} straight sides and ${n} corners.`);
+      const a = pick(SHAPES), b = pick(SHAPES.filter(s => s[1] !== a[1])); return N(`How many sides do one ${a[0]} and one ${b[0]} have altogether?`, a[1] + b[1], [a[1], b[1], a[1] + b[1] + 1, a[1] + b[1] - 1, a[1] * b[1]], `${a[1]} + ${b[1]} = ${a[1] + b[1]}.`); },
+    (L, t) => { const k = 3 + t * 2 + R(0, 2), cells = new Set(['0,0']);
+      while (cells.size < k) { const [x, y] = pick([...cells]).split(',').map(Number); const [dx, dy] = pick([[1, 0], [-1, 0], [0, 1], [0, -1]]); if (Math.abs(x + dx) < 3 && Math.abs(y + dy) < 2) cells.add((x + dx) + ',' + (y + dy)); }
+      const arr = [...cells].map(s => s.split(',').map(Number)), mx = Math.min(...arr.map(c => c[0])), my = Math.min(...arr.map(c => c[1])), s = 32;
+      const fig = svg(200, 120, arr.map(([x, y]) => `<rect x="${20 + (x - mx) * s}" y="${15 + (y - my) * s}" width="${s}" height="${s}" class="fc"/>`).join(''));
+      return N('How many small squares make this shape?', k, [k + 1, k - 1, k + 2, k * 2, 4], `Count them one by one: ${k}.`, fig); },
+    (L, t) => { const [nm, n] = pick(SHAPES.filter(s => s[0] !== 'rectangle')); return T(`I am a flat shape with ${n} straight sides and ${n} corners. What am I?`, nm[0].toUpperCase() + nm.slice(1), ['Triangle', 'Square', 'Pentagon', 'Hexagon', 'Circle'], `A ${nm} has ${n} sides.`, '', ['Circle', 'Triangle', 'Square', 'Pentagon', 'Hexagon']); }
+  ];
+  G1.pat = [
+    (L, t) => { const st = [2, 5, 10, 3][t === 2 ? R(0, 3) : R(0, 2)], dir = t >= 1 && Math.random() < .5 ? -1 : 1, a = dir > 0 ? st * R(0, 4) : st * R(8, 12), seq = [0, 1, 2, 3].map(i => a + dir * st * i), ans = a + dir * st * 4;
+      return N(`What number comes next? ${seq.join(', ')}, ?`, ans, [ans + 1, ans - 1, ans + st, ans - dir * st * 2, seq[3]], `Each time ${dir > 0 ? 'add' : 'take away'} ${st}.`); },
+    (L, t) => { const st = pick([2, 5, 10]), a = st * R(1, 5), seq = [0, 1, 2, 3, 4].map(i => a + st * i), gap = R(1, 3), ans = seq[gap]; seq[gap] = '?';
+      return N(`What is the missing number? ${seq.join(', ')}`, ans, [ans + 1, ans - 1, ans + st, ans - st, ans + 2], `The numbers go up in ${st}s.`); },
+    (L, t) => { const S = ['●', '▲', '■', '★', '◆'], pat = shuf(S).slice(0, t === 0 ? 2 : 3), n = R(6 + t * 3, 10 + t * 5), ans = pat[(n - 1) % pat.length];
+      return T(`The pattern <span class="sym">${pat.concat(pat).join(' ')} …</span> keeps going. What is shape number ${n}?`, ans, S, `The pattern repeats every ${pat.length}. Keep counting along it to ${n}.`, '', S); }
+  ];
+  G1.count = [
+    (L, t) => { const n = t === 0 ? R(5, 12) : R(12, 25); return N('How many dots are there?', n, [n + 1, n - 1, n + 2, n - 2, n + 5], `Count in rows of ${t === 0 ? 5 : 10}: ${n}.`, dots(n, t === 0 ? 5 : 10)); },
+    (L, t) => { const a = R(2, 5), b = R(2, t === 2 ? 5 : 3); return N(`There are ${a} plates. Each plate has ${b} cakes. How many cakes are there?`, a * b, [a + b, a * b + 1, a * b - 1, a * b + b, a * b - a], `${Array(a).fill(b).join(' + ')} = ${a * b}.`, t === 0 ? dots(a * b, b) : ''); },
+    (L, t) => { if (t === 0) { const a = R(2, 3), b = R(2, 3); return N(`${pick(NAMES)} has ${a} hats and ${b} scarves. How many different hat-and-scarf pairs can be made?`, a * b, [a + b, a * b + 1, a * b - 1, a, b * 2 === a * b ? a * b + 2 : b * 2], `Each of the ${a} hats goes with ${b} scarves: ${a} × ${b} = ${a * b}.`); }
+      if (t === 1) return N(`In how many different orders can 3 children stand in a line?`, 6, [3, 4, 5, 9, 8], 'List them: ABC, ACB, BAC, BCA, CAB, CBA. That is 6.');
+      const n = R(3, 5), h = n * (n - 1) / 2; return N(`${n} friends meet. Each pair shakes hands once. How many handshakes?`, h, [n, n * 2, n * n, h + 1, h - 1], `Draw ${n} dots and join every pair: ${h} lines.`); }
+  ];
+  G1.meas = [
+    (L, t) => { const h = R(1, 12), m = t === 0 ? 0 : t === 1 ? 30 : pick([15, 45]);
+      const ang = (deg, r) => [100 + r * Math.sin(deg * Math.PI / 180), 90 - r * Math.cos(deg * Math.PI / 180)];
+      const [hx, hy] = ang(30 * h + m / 2, 40), [mx, my] = ang(6 * m, 62); let ticks = ''; for (let i = 1; i <= 12; i++) { const [x, y] = ang(i * 30, 70); ticks += lab(x, y, i, 'fs2'); }
+      const fig = svg(200, 180, `<circle cx="100" cy="90" r="82" class="fs"/>${ticks}<line x1="100" y1="90" x2="${hx}" y2="${hy}" class="hand"/><line x1="100" y1="90" x2="${mx}" y2="${my}" class="hand2"/>`);
+      const f = (hh, mm) => hh + ':' + String(mm).padStart(2, '0'), hn = h % 12 + 1, hp = (h + 10) % 12 + 1;
+      return T('What time does the clock show? (The short hand shows the hour.)', f(h, m), [f(hn, m), f(hp, m), f(h, (m + 30) % 60), f(h, (m + 15) % 60), f(m / 5 || 12, h * 5 % 60)], `The short hand is ${m === 0 ? 'on' : m === 45 ? 'nearly at' : 'just past'} ${m === 45 ? hn : h} and the long hand points to ${m === 0 ? 12 : m / 5}, so it is ${f(h, m)}.`, fig); },
+    (L, t) => { if (t === 0) { const a = R(1, 3), b = R(1, 3); const ans = a * 20 + b * 10; return N(`${pick(NAMES)} has ${a} coin${a > 1 ? 's' : ''} of 20 sen and ${b} coin${b > 1 ? 's' : ''} of 10 sen. How much money is that?`, ans, [ans + 10, ans - 10, a + b, ans + 20, (a + b) * 20], `${a} × 20 sen = ${a * 20} sen, ${b} × 10 sen = ${b * 10} sen, total ${ans} sen.`, '', x => x + ' sen'); }
+      if (t === 1) { const ns = [R(1, 2) * 5, pick([1, 2]), pick([1, 10])]; const ans = ns.reduce((a, b) => a + b, 0); return N(`What is RM${ns[0]} + RM${ns[1]} + RM${ns[2]}?`, ans, [ans + 1, ans - 1, ans + 5, ans - 5, ans + 10], `${ns.join(' + ')} = ${ans}.`, '', x => 'RM' + x); }
+      const p = R(2, 8); return N(`A toy costs RM${p}. You pay with a RM10 note. How much change do you get?`, 10 - p, [p, 10 - p + 1, 10 - p - 1, 10 + p, 10].filter(x => x >= 0), `RM10 − RM${p} = RM${10 - p}. Count up from ${p} to 10.`, '', x => 'RM' + x); },
+    (L, t) => { if (t === 0) { const m = R(0, 10); return T(`Which month comes right after ${MONTHS[m]}?`, MONTHS[m + 1], MONTHS.filter((_, i) => i !== m + 1 && i !== m), `The months go ${MONTHS[m]}, ${MONTHS[m + 1]}, …`); }
+      if (t === 1) { const w = R(2, 4); return N(`How many days are there in ${w} weeks?`, 7 * w, [5 * w, 7 * w + 1, 7 * w - 7, 7 + w, 7 * w + 7], `A week has 7 days: ${Array(w).fill(7).join(' + ')} = ${7 * w}.`); }
+      const a = R(9, 20), b = R(3, a - 2); return N(`A pencil is ${a} cm long. A crayon is ${b} cm long. How much longer is the pencil?`, a - b, [a + b, a - b + 1, a - b - 1, a, b], `${a} − ${b} = ${a - b} cm.`, '', x => x + ' cm'); }
+  ];
+  G1.frac = [
+    (L, t) => { const d = t === 0 ? 2 : pick([2, 4]), k = R(2, 6) * d; return N(`${k} sweets are shared equally between ${d} children. How many does each child get?`, k / d, [k / d + 1, k / d - 1, k - d, k / d + 2, k].filter(x => x > 0), `${k} shared by ${d}: each gets ${k / d}.`); },
+    (L, t) => { const d = t === 0 ? 2 : pick([3, 4]), n = t === 2 && d === 4 ? R(1, 3) : 1, w = 240 / d; let g = '';
+      for (let i = 0; i < d; i++) g += `<rect x="${20 + i * w}" y="20" width="${w}" height="80" class="${i < n ? 'fc' : 'fe'}"/>`;
+      return F('The shape is cut into equal parts. What fraction is shaded?', n, d, [[1, 2], [1, 3], [1, 4], [3, 4], [2, 3], [d - n, d]], `${n} of ${d} equal parts: ${fr(n, d)}.`, svg(280, 120, g)); },
+    (L, t) => { const k = R(2, 6) * (t === 2 ? 4 : 2), half = t < 2; return N(`What is ${half ? 'half' : 'a quarter'} of ${k}?`, half ? k / 2 : k / 4, [k, half ? k / 4 : k / 2, (half ? k / 2 : k / 4) + 1, (half ? k / 2 : k / 4) - 1, k * 2].filter(x => x > 0), half ? `Split ${k} into 2 equal groups: ${k / 2}.` : `Half of ${k} is ${k / 2}, and half again is ${k / 4}.`); }
+  ];
+  G1.alg = [
+    (L, t) => { const x = R(1, 10 + t * 5), a = R(2, 9); if (t < 2) return N(`What number goes in the box? □ + ${a} = ${x + a}`, x, [x + a, x + 1, x - 1, a, x + 2], `${x + a} − ${a} = ${x}.`);
+      return N(`What number goes in the box? □ − ${a} = ${x}`, x + a, [x, x - a, x + a + 1, x + a - 1, a].filter(v => v >= 0), `Add back: ${x} + ${a} = ${x + a}.`); },
+    (L, t) => { const A = R(2, 9), B = R(1, 9); if (t === 0) return N(`<span class="sym">▲ + ▲</span> = ${2 * A}. What is <span class="sym">▲</span>?`, A, [2 * A, A + 1, A - 1, A + 2, 2], `Two equal numbers make ${2 * A}, so each is ${A}.`);
+      return N(`<span class="sym">▲ + ▲</span> = ${2 * A} and <span class="sym">▲ + ■</span> = ${A + B}. What is <span class="sym">■</span>?`, B, [A, A + B, B + 1, B - 1 >= 0 ? B - 1 : B + 2, 2 * A - B > 0 ? 2 * A - B : B + 3], `▲ = ${A}, so ■ = ${A + B} − ${A} = ${B}.`); },
+    (L, t) => { const x = R(2, 15), a = R(2, 9); return N(`I think of a number. I add ${a} and get ${x + a}. What is my number?`, x, [x + a, x + 1, x - 1, a, x + 2 * a], `Undo adding ${a}: ${x + a} − ${a} = ${x}.`); }
+  ];
+  G1.prob = [
+    (L, t) => G.prob[0](0, t),
+    (L, t) => G.prob[2](0, t),
+    (L, t) => { const c = shuf(['red', 'blue', 'green', 'yellow']), n = R(5, 9), k = R(1, 3), WORDS = ['Certain', 'Likely', 'Unlikely', 'Impossible', 'Equally likely'];
+      const cases = [[`A bag has only ${c[0]} balls. You pick one without looking. Picking a ${c[0]} ball is …`, 'Certain', `Every ball is ${c[0]}, so it must happen.`],
+        [`A bag has only ${c[0]} balls. You pick one without looking. Picking a ${c[1]} ball is …`, 'Impossible', `There are no ${c[1]} balls, so it cannot happen.`],
+        [`A bag has ${n} ${c[0]} balls and ${k} ${c[1]} ball${k > 1 ? 's' : ''}. Picking a ${c[0]} ball is …`, 'Likely', `Most of the balls are ${c[0]}.`],
+        [`A bag has ${n} ${c[0]} balls and ${k} ${c[1]} ball${k > 1 ? 's' : ''}. Picking a ${c[1]} ball is …`, 'Unlikely', `Only a few balls are ${c[1]}.`],
+        [`A bag has ${n} ${c[0]} and ${n} ${c[1]} balls. Picking ${c[0]} and picking ${c[1]} are …`, 'Equally likely', `There are the same number of each.`]];
+      const [q, a, ex] = pick(cases); return T(q, a, WORDS, ex, '', WORDS); }
+  ];
+
   const TOPICS = [
     ['num', 'Numbers & arithmetic'], ['logic', 'Logic puzzles'], ['geo', 'Geometry & shapes'], ['pat', 'Patterns & sequences'],
     ['count', 'Counting & combinations'], ['meas', 'Time, money & measures'], ['frac', 'Fractions, decimals & ratio'], ['alg', 'Algebra & missing numbers'], ['prob', 'Probability & data']
@@ -475,7 +570,7 @@
   function make(topic, L, t) {
     for (let tries = 0; tries < 30; tries++) {
       try {
-        const q = pick(G[topic])(L, t);
+        const q = L === 3 ? pick(G1[topic])(0, t) : pick(G[topic])(L, t);
         if (q && q.ch.length === 5 && q.a >= 0 && new Set(q.ch).size === 5 && !q.ch.some(c => /NaN|undefined|Infinity/.test(c))) return { ...q, topic, tier: t };
       } catch (e) { /* try another */ }
     }
@@ -492,6 +587,6 @@
     }
     return out;
   }
-  const api = { TOPICS, make, round, G, fr };
+  const api = { TOPICS, make, round, G, G1, fr };
   if (typeof module !== 'undefined') module.exports = api; else root.MathGen = api;
 })(this);

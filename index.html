@@ -44,7 +44,8 @@ form.reg{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;g
 label span{display:block;font-size:14px;font-weight:800;color:var(--mute);margin-bottom:4px}
 input,select{width:100%;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:8px 12px;font-size:16px}
 .swatches{display:flex;gap:6px;flex-wrap:wrap}.sw{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:3px solid transparent}.sw[aria-pressed=true]{border-color:var(--ink)}
-.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:860px){.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .lv{background:var(--bg);border:3px solid var(--line);text-align:left;padding:14px;border-radius:18px;display:block}
 .lv[aria-pressed=true],.tp[aria-pressed=true]{border-color:var(--blue);background:var(--blue2)}
 .lv .f{font-size:22px;display:block}.lv small{color:var(--mute);font-weight:600;display:block}
@@ -113,7 +114,7 @@ tr.me td{background:var(--sun2)}
 .hopper{transition:transform .45s ease}.hopper g{animation:hop .45s ease}
 @media(prefers-reduced-motion:reduce){.hopper,.hopper g{transition:none;animation:none}}
 @media(max-width:760px){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.choices .ch:last-child{grid-column:1/-1}}
-@media(max-width:600px){.top{gap:8px}.logo{font-size:20px}.nav{order:3;width:100%}.nav button{flex:1;padding:8px 6px;font-size:15px}.who span{display:none}.hero{grid-template-columns:minmax(0,1fr)}.levels{grid-template-columns:minmax(0,1fr)}form.reg{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:minmax(0,1fr) 56px}.bar div{grid-column:1/-1;grid-row:2}table{font-size:14px}.hide-s{display:none}}
+@media(max-width:600px){.top{gap:8px}.logo{font-size:20px}.nav{order:3;width:100%}.nav button{flex:1;padding:8px 6px;font-size:15px}.who span{display:none}.hero{grid-template-columns:minmax(0,1fr)}.levels{grid-template-columns:repeat(2,minmax(0,1fr))}form.reg{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:minmax(0,1fr) 56px}.bar div{grid-column:1/-1;grid-row:2}table{font-size:14px}.hide-s{display:none}}
 </style>
 </head>
 <body>
@@ -134,7 +135,7 @@ tr.me td{background:var(--sun2)}
     <div class="hero">
       <div class="txt">
         <h1>Hop to the top!</h1>
-        <p>Contest-style maths challenges from Primary 3 to Form 3, covering every topic in Kangaroo-style competitions. Harder questions are worth more points. Beat your brothers and sisters on the leaderboard.</p>
+        <p>Contest-style maths challenges from Primary 1 to Form 3, covering every topic in Kangaroo-style competitions. Harder questions are worth more points. Beat your brothers and sisters on the leaderboard.</p>
       </div>
       <svg viewBox="0 0 420 240" aria-hidden="true">
         <circle cx="350" cy="58" r="34" fill="#ffd23f"/>
@@ -256,7 +257,8 @@ tr.me td{background:var(--sun2)}
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const LEVELS = [['Primary 3–4', 'Ages 8–10 · like Ecolier'], ['Primary 5–6', 'Ages 10–12 · like Benjamin'], ['Form 1–3', 'Ages 12–15 · like Cadet']];
+const LEVELS = [['Primary 3–4', 'Ages 8–10 · like Ecolier'], ['Primary 5–6', 'Ages 10–12 · like Benjamin'], ['Form 1–3', 'Ages 12–15 · like Cadet'], ['Primary 1–2', 'Ages 6–8 · like Pre-Ecolier']];
+const ORDER = [3, 0, 1, 2];
 const COLORS = ['#2952e3', '#e8435c', '#f08a00', '#13996b', '#8a3ffc', '#00a3c4', '#d6409f', '#5b6475'];
 const TOPICS = MathGen.TOPICS, TNAME = Object.fromEntries(TOPICS); TNAME.mixed = 'Mixed (all topics)';
 const ICON = {
@@ -285,7 +287,7 @@ const store = {
   }
 };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const clean = d => ({ ...d, name: String(d.name || '?').slice(0, 20), color: COLORS.includes(d.color) ? d.color : COLORS[0], level: [0, 1, 2].includes(d.level) ? d.level : 0, score: Number(d.score) || 0 });
+const clean = d => ({ ...d, name: String(d.name || '?').slice(0, 20), color: COLORS.includes(d.color) ? d.color : COLORS[0], level: [0, 1, 2, 3].includes(d.level) ? d.level : 0, score: Number(d.score) || 0 });
 
 /* ---------- rendering ---------- */
 const av = p => `<span class="av" style="background:${p ? p.color : '#999'}">${esc((p ? p.name : '?').slice(0, 1).toUpperCase())}</span>`;
@@ -307,7 +309,7 @@ function renderSetup() {
     `<button class="add" id="addBtn">+ New player</button>` + (mode === 'loading' ? '<span style="color:var(--mute);align-self:center">Loading players…</span>' : '');
   if (!S.players.length && mode !== 'loading') $('reg').classList.remove('hide');
   $('swatches').innerHTML = COLORS.map(c => `<button type="button" class="sw" style="background:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${c === S.color}"></button>`).join('');
-  $('levels').innerHTML = LEVELS.map((l, i) => `<button class="lv" data-lv="${i}" aria-pressed="${i === S.level}"><span class="f">${l[0]}</span><small>${l[1]}</small></button>`).join('');
+  $('levels').innerHTML = ORDER.map(i => [LEVELS[i], i]).map(([l, i]) => `<button class="lv" data-lv="${i}" aria-pressed="${i === S.level}"><span class="f">${l[0]}</span><small>${l[1]}</small></button>`).join('');
   $('topics').innerHTML = [['mixed', 'Mixed: all topics, like the real contest'], ...TOPICS].map(([k, n]) => `<button class="tp ${k === 'mixed' ? 'mix' : ''}" data-tp="${k}" aria-pressed="${k === S.topic}"><svg viewBox="0 0 30 30" aria-hidden="true">${ICON[k]}</svg>${n}</button>`).join('');
 }
 
@@ -379,7 +381,7 @@ function bestBy(rounds, keep) {
 }
 function renderBoard() {
   if (S.bLevel == null) S.bLevel = S.level;
-  $('bLevels').innerHTML = LEVELS.map((l, i) => `<button data-bl="${i}" aria-pressed="${i === S.bLevel}">${l[0]}</button>`).join('');
+  $('bLevels').innerHTML = ORDER.map(i => [LEVELS[i], i]).map(([l, i]) => `<button data-bl="${i}" aria-pressed="${i === S.bLevel}">${l[0]}</button>`).join('');
   if (!$('bTopic').options.length) $('bTopic').innerHTML = `<option value="all">All topics</option><option value="mixed">Mixed rounds only</option>` + TOPICS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
   const md = $('bMode').value, tp = $('bTopic').value, weekAgo = Date.now() - 7 * 864e5;
   const rs = S.rounds.filter(r => r.level === S.bLevel && (tp === 'all' || r.topic === tp) && S.players.some(p => p.id === r.pid));
@@ -398,7 +400,7 @@ const ago = t => { const s = (Date.now() - t) / 1000; return s < 3600 ? Math.max
 function renderMe() {
   const me = meP();
   const lb = me ? (S.learn[me.id] || {}) : {}; const mast = Object.values(lb).filter(v => v >= 4).length;
-  $('mLearn').textContent = me ? `Lessons mastered: ${mast} of 27 (9 topics × 3 levels). Practise more on the Learn page.` : '';
+  $('mLearn').textContent = me ? `Lessons mastered: ${mast} of 36 (9 topics × 4 levels). Practise more on the Learn page.` : '';
   $('mTitle').textContent = me ? `${me.name}'s progress` : 'Pick a player on the Play page to see progress';
   const by = {}; for (const r of S.rounds.filter(r => me && r.pid === me.id)) for (const [k, v] of Object.entries(r.by || {})) { if (!TNAME[k] || !Array.isArray(v)) continue; by[k] = by[k] || [0, 0]; by[k][0] += +v[0] || 0; by[k][1] += +v[1] || 0; }
   $('mBars').innerHTML = !me ? '' : TOPICS.map(([k, n]) => { const [r, t] = by[k] || [0, 0], p = t ? Math.round(r / t * 100) : 0; return `<div class="bar ${t >= 3 && p < 50 ? 'weak' : ''}"><span>${n}</span><div><i style="width:${p}%"></i></div><span class="n">${t ? p + '%' : 'not yet'}</span></div>`; }).join('');
@@ -409,7 +411,7 @@ function renderMe() {
 const bestMap = () => { const me = meP(); return me ? (S.learn[me.id] || {}) : {}; };
 function renderLearn() {
   if (S.lv == null) S.lv = S.level;
-  $('lLevels').innerHTML = LEVELS.map((l, i) => `<button data-ll="${i}" aria-pressed="${i === S.lv}">${l[0]}</button>`).join('');
+  $('lLevels').innerHTML = ORDER.map(i => [LEVELS[i], i]).map(([l, i]) => `<button data-ll="${i}" aria-pressed="${i === S.lv}">${l[0]}</button>`).join('');
   const bm = bestMap(), me = meP();
   const done = TOPICS.filter(([k]) => (bm[k + '-' + S.lv] || 0) >= 4).length;
   $('lCount').textContent = me ? `${me.name} has mastered ${done} of 9 topics at ${LEVELS[S.lv][0]}.` : 'Pick a player on the Play page to keep track of mastered topics.';
@@ -506,8 +508,8 @@ render();
   let got = 0; const ready = () => { if (++got >= 2) { clearTimeout(timer); mode = 'db'; note(''); render(); } };
   let pReady = false, rReady = false;
   db.collection('players').onSnapshot(s => { S.players = s.docs.filter(d => d.exists).map(d => clean({ ...d.data(), id: d.id })); if (!pReady && !s.metadata.fromCache) { pReady = true; ready(); } else render(); }, err => { clearTimeout(timer); if (mode !== 'db') useLocal('Could not reach the shared leaderboard, so scores are kept on this device for now.'); });
-  db.collection('learn').onSnapshot(s => { const m = {}; for (const d of s.docs) { if (!d.exists) continue; const v = d.data(), b = {}; for (const [k, n] of Object.entries(v.best || {})) if (/^[a-z]+-[0-2]$/.test(k)) b[k] = Math.max(0, Math.min(5, +n || 0)); m[d.id] = b; } S.learn = m; if (mode === 'db') render(); }, err => {});
-  db.collection('rounds').orderBy('at', 'desc').limit(1000).onSnapshot(s => { S.rounds = s.docs.filter(d => d.exists).map(d => { const r = d.data(); return { ...r, id: d.id, level: [0, 1, 2].includes(r.level) ? r.level : 0, score: +r.score || 0, max: +r.max || 0, right: +r.right || 0, wrong: +r.wrong || 0, skip: +r.skip || 0, secs: +r.secs || 0, at: +r.at || 0 }; }); if (!rReady && !s.metadata.fromCache) { rReady = true; ready(); } else render(); }, err => { if (!rReady) { rReady = true; ready(); } });
+  db.collection('learn').onSnapshot(s => { const m = {}; for (const d of s.docs) { if (!d.exists) continue; const v = d.data(), b = {}; for (const [k, n] of Object.entries(v.best || {})) if (/^[a-z]+-[0-3]$/.test(k)) b[k] = Math.max(0, Math.min(5, +n || 0)); m[d.id] = b; } S.learn = m; if (mode === 'db') render(); }, err => {});
+  db.collection('rounds').orderBy('at', 'desc').limit(1000).onSnapshot(s => { S.rounds = s.docs.filter(d => d.exists).map(d => { const r = d.data(); return { ...r, id: d.id, level: [0, 1, 2, 3].includes(r.level) ? r.level : 0, score: +r.score || 0, max: +r.max || 0, right: +r.right || 0, wrong: +r.wrong || 0, skip: +r.skip || 0, secs: +r.secs || 0, at: +r.at || 0 }; }); if (!rReady && !s.metadata.fromCache) { rReady = true; ready(); } else render(); }, err => { if (!rReady) { rReady = true; ready(); } });
 })();
 }
 </script>
